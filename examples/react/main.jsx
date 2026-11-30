@@ -199,9 +199,22 @@ function App() {
 	const [ enabled, setEnabled ] = useState( true );
 	const [ bloomStrength, setBloomStrength ] = useState( 0.65 );
 
-	const config = useMemo( () => ( {
-		bloom: { strength: bloomStrength }
-	} ), [ bloomStrength ] );
+	const config = useMemo( () => {
+
+		if ( preset === '' ) {
+
+			// No preset: start from an all-disabled chain and enable a few
+			// effects explicitly through config.
+			return {
+				bloom: { enabled: true, strength: bloomStrength },
+				toneMapping: { enabled: true }
+			};
+
+		}
+
+		return { bloom: { strength: bloomStrength } };
+
+	}, [ preset, bloomStrength ] );
 
 	return (
 		<>
@@ -212,6 +225,7 @@ function App() {
 					<div className="row">
 						<label htmlFor="preset">Preset</label>
 						<select id="preset" value={ preset } onChange={ ( event ) => setPreset( event.target.value ) }>
+							<option value="">Config only</option>
 							{ Object.keys( PRESETS ).map( ( name ) => <option key={ name } value={ name }>{ name }</option> ) }
 						</select>
 					</div>
@@ -247,7 +261,7 @@ function App() {
 				</div>
 
 				<div className="status">
-					{ enabled ? 'post: on' : 'post: bypassed' } · { preset }
+					{ enabled ? 'post: on' : 'post: bypassed' } · { preset === '' ? 'config only' : preset }
 				</div>
 			</div>
 
@@ -262,7 +276,7 @@ function App() {
 			>
 				<Scene />
 				<PostEffects
-					preset={ preset }
+					preset={ preset === '' ? undefined : preset }
 					config={ config }
 					enabled={ enabled }
 				/>

@@ -150,6 +150,12 @@ await reactPage.goto( `${ url }react/`, { waitUntil: 'networkidle' } );
 await reactPage.waitForTimeout( 3500 );
 await reactPage.screenshot( { path: 'test/output/react.png' } );
 
+// No preset: the internal chain starts all-disabled and config enables bloom.
+await reactPage.selectOption( '#preset', '' );
+await reactPage.waitForTimeout( 900 );
+const configOnlyStatus = await reactPage.textContent( '.status' );
+await reactPage.screenshot( { path: 'test/output/react-config-only.png' } );
+
 await reactPage.selectOption( '#preset', 'Retro CRT' );
 await reactPage.waitForTimeout( 900 );
 await reactPage.screenshot( { path: 'test/output/react-retro.png' } );
@@ -171,13 +177,16 @@ await reactPage.selectOption( '#preset', 'Neon Dream' );
 await reactPage.waitForTimeout( 900 );
 await reactPage.screenshot( { path: 'test/output/react-slider.png' } );
 
-const reactInfo = await reactPage.evaluate( () => ( {
-	status: document.querySelector( '.status' )?.textContent,
-	hasCanvas: document.querySelector( 'canvas' ) !== null,
-	presetValue: document.querySelector( '#preset' )?.value,
-	bloomValue: document.querySelector( '#bloom' )?.value,
-	bloomLabel: document.querySelector( '.value' )?.textContent
-} ) );
+const reactInfo = {
+	...( await reactPage.evaluate( () => ( {
+		status: document.querySelector( '.status' )?.textContent,
+		hasCanvas: document.querySelector( 'canvas' ) !== null,
+		presetValue: document.querySelector( '#preset' )?.value,
+		bloomValue: document.querySelector( '#bloom' )?.value,
+		bloomLabel: document.querySelector( '.value' )?.textContent
+	} ) ) ),
+	configOnlyStatus
+};
 
 await reactPage.close();
 

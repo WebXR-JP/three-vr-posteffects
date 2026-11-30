@@ -184,7 +184,7 @@ export function App() {
 
 | prop | 型 | 説明 |
 |---|---|---|
-| `preset` | `string` | `PRESETS` の名前。変更時にチェーンをリセットして適用 |
+| `preset` | `string` | `PRESETS` の名前。省略時は内部チェーンを全 `enabled: false` で初期化し、`config` で有効化する |
 | `config` | `Object` | `DEFAULTS` と同じ形の部分上書き。`preset` の後に適用 |
 | `effects` | `Array` | 自前のチェーン（`createEffects()` など）。省略時は内部で既定チェーンを 1 回生成 |
 | `enabled` | `boolean` | 既定 `true`。`false` で全エフェクトを一時停止（個別の enabled は復元される） |
@@ -193,6 +193,22 @@ export function App() {
 
 `config` と `effects` は `useMemo` などで安定させてください。毎レンダー新しいオブジェクトを渡すと、
 プリセット・上書きの再適用やチェーンの再インストールが発生します。
+
+`preset` を省略した場合、内部で作られるチェーンは **全エフェクト `enabled: false`** から始まります。
+使いたいエフェクトだけ `config` で `enabled: true` にしてください。
+
+```jsx
+<PostEffects
+	config={ {
+		bloom: { enabled: true, strength: 1.2 },
+		toneMapping: { enabled: true },
+		vignette: { enabled: true }
+	} }
+/>
+```
+
+`effects` を渡した場合は、その配列の `enabled` 状態がそのまま使われます
+（`preset` 省略でも強制的に全 off にはしません）。
 
 ```jsx
 const config = useMemo( () => ( {

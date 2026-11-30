@@ -17,8 +17,9 @@ import { applyOverrides, applyPreset, createEffects, VRPostEffects } from '../in
  * ```
  *
  * @param {Object} props
- * @param {string} [props.preset] - One of PRESETS. Applied when it changes.
- * @param {Object} [props.config] - Partial per-effect overrides (`{ bloom: { strength: 1.2 } }`).
+ * @param {string} [props.preset] - One of PRESETS. When omitted, the internal chain is
+ *   initialised with every effect `enabled: false` and only `config` enables effects.
+ * @param {Object} [props.config] - Partial per-effect overrides (`{ bloom: { enabled: true, strength: 1.2 } }`).
  *   Memoize this object if you also edit effects imperatively.
  * @param {Array} [props.effects] - Custom chain from `createEffects()` or effect instances.
  *   When omitted a default chain is created once.
@@ -77,16 +78,28 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 
 	// Preset/config updates. Restore any bypass first so the preset's enabled
 	// flags become the new baseline, then bypass again if needed.
+	//
+	// Without a preset the internal chain starts from an all-disabled state;
+	// `config` is then the only thing that enables effects. A custom `effects`
+	// chain keeps the enabled flags its owner set.
 	useEffect( () => {
 
 		if ( effects === null ) return;
-		if ( preset === undefined && config === undefined ) return;
 
 		const manager = managerRef.current;
 
 		manager?.setBypassed( false );
 
-		if ( preset !== undefined ) applyPreset( effects, preset );
+		if ( preset !== undefined ) {
+
+			applyPreset( effects, preset );
+
+		} else if ( effectsProp === undefined ) {
+
+			for ( const effect of effects ) effect.enabled = false;
+
+		}
+
 		if ( config !== undefined ) applyOverrides( effects, config );
 
 		if ( enabled === false ) manager?.setBypassed( true );
@@ -94,7 +107,7 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 
 		invalidate?.();
 
-	}, [ effects, preset, config, invalidate ] ); // `enabled` is handled by the effect below.
+	}, [ effects, effectsProp, preset, config, invalidate ] ); // `enabled` is handled by the effect below.
 
 	useEffect( () => {
 
