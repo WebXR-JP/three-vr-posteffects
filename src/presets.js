@@ -168,6 +168,25 @@ function applyConfig( effect, config ) {
 }
 
 /**
+ * Applies partial per-effect values without resetting the rest of the chain.
+ * Used by the React component for its `config` prop.
+ *
+ * @param {Array} effects
+ * @param {Object} overrides - Partial config keyed by effect (`bloom`, …).
+ */
+export function applyOverrides( effects, overrides ) {
+
+	for ( const effect of effects ) {
+
+		const config = overrides[ effect.key ];
+
+		if ( config !== undefined ) applyConfig( effect, config );
+
+	}
+
+}
+
+/**
  * Resets an existing chain to a named preset. Unlike `createEffects()`, this
  * keeps the same objects so the renderer does not need to rebuild its shaders.
  *

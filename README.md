@@ -4,6 +4,7 @@
 [webxr-webgpu-renderpipeline-demo](https://github.com/webxr-jp/webxr-webgpu-renderpipeline-demo) の TSL / `RenderPipeline` 向けエフェクトを GLSL と `Effect` インターフェースに移植したものです。
 
 Bloom / Lens Flare / Chromatic Aberration / Afterimage / Color Grade / Tone Mapping / Vignette / Scanlines / Film Grain / FXAA を、デモと同じ順序・同じプリセットで利用できます。
+React Three Fiber 用の `<PostEffects>` コンポーネントも同梱しています。
 
 ## 必要環境
 
@@ -58,6 +59,9 @@ renderer.setEffects( [
 `ToneMappingEffect` を含めない場合、トーンマッピングは three.js の最終出力パスが行います。
 含める場合は、二重適用を避けるため `renderer.toneMapping = THREE.NoToneMapping` にしてください
 （`VRPostEffects` を使うと自動で切り替わります）。
+
+`VRPostEffects` は `refresh()` / `setEffects()` / `setEnabled()` / `setPreset()` / `setBypassed()` / `detach()` / `dispose()` を提供します。
+`detach()` はエフェクトを破棄せずにレンダラーから外すため、React の StrictMode / HMR でも安全に再インストールできます。
 
 `OutputPass` は `setEffects()` では不要です。入れると警告が出て二重変換になります。
 
@@ -151,6 +155,94 @@ class MyTintEffect extends PostEffect {
 - `effectClampToEye( fullUv, referenceUv )` — ブレンドが継ぎ目をまたがないようクランプ
 - `effectWrapEye( fullUv, referenceUv )` — 目の範囲内でラップ
 
+## React Three Fiber
+
+`three-vr-posteffects/react` から `<PostEffects>` を読み込めます。`<Canvas>` の中で一度置くだけで、
+`renderer.setEffects()` のインストール・更新・解除を管理します（何も描画しません）。
+
+```jsx
+import * as THREE from 'three';
+import { Canvas } from '@react-three/fiber';
+import { PostEffects } from 'three-vr-posteffects/react';
+
+export function App() {
+
+	return (
+		<Canvas gl={ { antialias: true, outputBufferType: THREE.HalfFloatType } }>
+			<Scene />
+			<PostEffects preset="Neon Dream" />
+		</Canvas>
+	);
+
+}
+```
+
+**重要**: R3F のレンダラーは `Canvas` の `gl` で `outputBufferType: THREE.HalfFloatType` を指定してください。
+`setEffects()` は HDR 出力バッファを必要とし、レンダラー生成後に変更できません。
+
+### Props
+
+| prop | 型 | 説明 |
+|---|---|---|
+| `preset` | `string` | `PRESETS` の名前。変更時にチェーンをリセットして適用 |
+| `config` | `Object` | `DEFAULTS` と同じ形の部分上書き。`preset` の後に適用 |
+| `effects` | `Array` | 自前のチェーン（`createEffects()` など）。省略時は内部で既定チェーンを 1 回生成 |
+| `enabled` | `boolean` | 既定 `true`。`false` で全エフェクトを一時停止（個別の enabled は復元される） |
+| `manageToneMapping` | `boolean` | 既定 `true`。`ToneMappingEffect` 有効中の二重トーンマッピングを防ぐ |
+| `onReady` | `(effects, manager) => void` | インストール完了時 |
+
+`config` と `effects` は `useMemo` などで安定させてください。毎レンダー新しいオブジェクトを渡すと、
+プリセット・上書きの再適用やチェーンの再インストールが発生します。
+
+```jsx
+const config = useMemo( () => ( {
+	bloom: { strength: 1.2 },
+	vignette: { enabled: false }
+} ), [] );
+
+<PostEffects preset="Retro CRT" config={ config } />;
+```
+
+### 自前のチェーン
+
+```jsx
+import { useMemo } from 'react';
+import { BloomEffect, PostEffects, VignetteEffect } from 'three-vr-posteffects/react';
+
+const effects = useMemo( () => [
+	new BloomEffect( { strength: 1.2, threshold: 0.8 } ),
+	new VignetteEffect( { intensity: 0.4 } )
+], [] );
+
+<PostEffects effects={ effects } />;
+```
+
+### ref
+
+```jsx
+const post = useRef( null );
+
+<PostEffects ref={ post } preset="Neon Dream" />;
+
+post.current.setPreset( 'Clean' );
+post.current.setBypassed( true );
+post.current.effects;   // 現在のチェーン
+post.current.manager;   // VRPostEffects
+post.current.dispose(); // 明示的に破棄する場合
+```
+
+### 注意
+
+- `enabled={ false }` は `setEffects( [] )` ではなく、各エフェクトの `enabled` を退避して
+  一括無効化します。three.js の最終 sRGB 出力パスは維持されます。
+- `ToneMappingEffect` が有効な間は `renderer.toneMapping` を `NoToneMapping` に保ちます。
+  R3F の `flat` などで変更されても毎フレーム補正します。
+- Film Grain / Scanlines / Afterimage は時間で動くため、`frameloop="always"` が必要です。
+- `@react-three/xr` を使う場合も同じレンダラーに `setEffects()` するだけです。
+  XR の side-by-side 判定と目ごとの補正はそのまま動作します。
+- `react` と `@react-three/fiber` は optional peer dependency です。通常の WebGL 利用では不要です。
+- Next.js などでは `'use client'` 内で `<Canvas>` と一緒に使ってください（R3F 自体がクライアント専用です）。
+
 ## VR での扱い
 
 WebGL の WebXR では、`setEffects()` の出力バッファは左右の目が横に並んだ
@@ -203,7 +295,8 @@ npm install
 npm run dev
 ```
 
-- デスクトップ: `https://localhost:5173/`（自己署名証明書の警告は許可）
+- デスクトップ（vanilla）: `https://localhost:5173/`（自己署名証明書の警告は許可）
+- React Three Fiber: `https://localhost:5173/react/`
 - ヘッドセット: `https://<PCのIP>:5173/`（WebXR のセキュアコンテキスト要件）
 - 証明書を使わない場合: `NO_HTTPS=1 npm run dev` → `http://localhost:5173/`
 
@@ -213,7 +306,7 @@ GUI の **Preview → Stereo preview (SBS)** をオンにすると、ヘッド�
 ### ヘッドレスでの確認
 
 `test/run.mjs` は Playwright（Chromium の SwiftShader）でデスクトップ描画・SBS プレビュー・
-全エフェクト有効時のシェーダーコンパイル・高 DPI の SBS プレビューを確認し、
+全エフェクト有効時のシェーダーコンパイル・高 DPI の SBS プレビュー・R3F コンポーネントを確認し、
 `test/output/` にスクリーンショットを保存します。
 
 ```bash

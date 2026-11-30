@@ -34,7 +34,10 @@ const MIME = {
 
 const server = http.createServer( async ( request, response ) => {
 
-	const path = request.url === '/' ? '/index.html' : request.url.split( '?' )[ 0 ];
+	let path = request.url.split( '?' )[ 0 ];
+
+	if ( path === '/' ) path = '/index.html';
+	if ( path.endsWith( '/' ) ) path += 'index.html';
 
 	try {
 
@@ -125,16 +128,11 @@ for ( const mode of [ 'AgX', 'Neutral', 'Reinhard', 'Linear', 'None', 'ACES' ] )
 
 }
 
-const failures = messages.filter( ( message ) => {
-
-	if ( message.includes( '404' ) ) return false;
-	return message.startsWith( '[pageerror]' ) || message.startsWith( '[error]' );
-
-} );
-
 // Regression check for high-DPI displays: render targets use target pixels
 // for viewports, while the canvas uses logical pixels.
 const hidpi = await browser.newPage( { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 } );
+hidpi.on( 'console', ( message ) => messages.push( `[hidpi:${ message.type() }] ${ message.text() }` ) );
+hidpi.on( 'pageerror', ( error ) => messages.push( `[hidpi:pageerror] ${ error.stack || error.message }` ) );
 
 await hidpi.goto( url, { waitUntil: 'networkidle' } );
 await hidpi.waitForTimeout( 3000 );
@@ -143,7 +141,60 @@ await hidpi.waitForTimeout( 2000 );
 await hidpi.screenshot( { path: 'test/output/stereo-hidpi.png' } );
 await hidpi.close();
 
-console.log( JSON.stringify( info, null, 2 ) );
+// React Three Fiber component.
+const reactPage = await browser.newPage( { viewport: { width: 1280, height: 720 } } );
+reactPage.on( 'console', ( message ) => messages.push( `[react:${ message.type() }] ${ message.text() }` ) );
+reactPage.on( 'pageerror', ( error ) => messages.push( `[react:pageerror] ${ error.stack || error.message }` ) );
+
+await reactPage.goto( `${ url }react/`, { waitUntil: 'networkidle' } );
+await reactPage.waitForTimeout( 3500 );
+await reactPage.screenshot( { path: 'test/output/react.png' } );
+
+await reactPage.selectOption( '#preset', 'Retro CRT' );
+await reactPage.waitForTimeout( 900 );
+await reactPage.screenshot( { path: 'test/output/react-retro.png' } );
+
+await reactPage.uncheck( '#enabled' );
+await reactPage.waitForTimeout( 900 );
+await reactPage.screenshot( { path: 'test/output/react-bypassed.png' } );
+
+await reactPage.locator( '#bloom' ).evaluate( ( element ) => {
+
+	// React's value tracker ignores a plain `.value =`, so use the native setter.
+	const setter = Object.getOwnPropertyDescriptor( HTMLInputElement.prototype, 'value' ).set;
+	setter.call( element, '1.6' );
+	element.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+
+} );
+await reactPage.check( '#enabled' );
+await reactPage.selectOption( '#preset', 'Neon Dream' );
+await reactPage.waitForTimeout( 900 );
+await reactPage.screenshot( { path: 'test/output/react-slider.png' } );
+
+const reactInfo = await reactPage.evaluate( () => ( {
+	status: document.querySelector( '.status' )?.textContent,
+	hasCanvas: document.querySelector( 'canvas' ) !== null,
+	presetValue: document.querySelector( '#preset' )?.value,
+	bloomValue: document.querySelector( '#bloom' )?.value,
+	bloomLabel: document.querySelector( '.value' )?.textContent
+} ) );
+
+await reactPage.close();
+
+const failures = messages.filter( ( message ) => {
+
+	if ( message.includes( '404' ) ) return false;
+
+	return (
+		message.includes( 'pageerror' ) ||
+		message.startsWith( '[error]' ) ||
+		message.startsWith( '[react:error]' ) ||
+		message.startsWith( '[hidpi:error]' )
+	);
+
+} );
+
+console.log( JSON.stringify( { ...info, react: reactInfo }, null, 2 ) );
 console.log( '--- console ---' );
 console.log( messages.join( '\n' ) || '(none)' );
 

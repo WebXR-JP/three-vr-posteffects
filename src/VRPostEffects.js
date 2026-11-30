@@ -31,6 +31,7 @@ export class VRPostEffects {
 		this.manageToneMapping = manageToneMapping;
 
 		this._savedToneMapping = null;
+		this._bypassState = null;
 		this._disposed = false;
 
 		this.install();
@@ -101,6 +102,91 @@ export class VRPostEffects {
 
 	}
 
+	/**
+	 * Temporarily disables every effect while keeping the chain installed.
+	 * The per-effect enabled flags are restored by `setBypassed( false )`.
+	 *
+	 * This is preferable to `setEffects( [] )`, which would also skip the
+	 * renderer's final sRGB output pass when tone mapping is NoToneMapping.
+	 */
+	setBypassed( bypassed ) {
+
+		if ( bypassed === true ) {
+
+			const wasBypassed = this._bypassState !== null;
+
+			if ( wasBypassed === false ) {
+
+				this._bypassState = this.effects.map( ( effect ) => effect.enabled );
+
+			}
+
+			for ( const effect of this.effects ) effect.enabled = false;
+
+			if ( wasBypassed === false ) {
+
+				for ( const effect of this.effects ) {
+
+					if ( effect.reset !== undefined ) effect.reset();
+
+				}
+
+			}
+
+		} else if ( this._bypassState !== null ) {
+
+			this._restoreBypass();
+
+			for ( const effect of this.effects ) {
+
+				if ( effect.reset !== undefined ) effect.reset();
+
+			}
+
+		}
+
+		return this.refresh();
+
+	}
+
+	_restoreBypass() {
+
+		if ( this._bypassState === null ) return;
+
+		for ( let i = 0; i < this.effects.length; i ++ ) {
+
+			if ( i < this._bypassState.length ) this.effects[ i ].enabled = this._bypassState[ i ];
+
+		}
+
+		this._bypassState = null;
+
+	}
+
+	/**
+	 * Detaches the chain from the renderer without disposing the effects.
+	 * Useful for React StrictMode / hot reload, where the same chain is
+	 * installed again after a cleanup.
+	 */
+	detach() {
+
+		if ( this._disposed === true ) return this;
+
+		this._restoreBypass();
+
+		if ( this._savedToneMapping !== null ) {
+
+			this.renderer.toneMapping = this._savedToneMapping;
+			this._savedToneMapping = null;
+
+		}
+
+		this.renderer.setEffects( null );
+
+		return this;
+
+	}
+
 	setPreset( name ) {
 
 		applyPreset( this.effects, name );
@@ -112,16 +198,8 @@ export class VRPostEffects {
 
 		if ( this._disposed === true ) return;
 
+		this.detach();
 		this._disposed = true;
-
-		if ( this._savedToneMapping !== null ) {
-
-			this.renderer.toneMapping = this._savedToneMapping;
-			this._savedToneMapping = null;
-
-		}
-
-		this.renderer.setEffects( null );
 
 		for ( const effect of this.effects ) {
 

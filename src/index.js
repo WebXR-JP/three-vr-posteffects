@@ -10,4 +10,4 @@ export { ScanlinesEffect } from './effects/ScanlinesEffect.js';
 export { ToneMappingEffect } from './effects/ToneMappingEffect.js';
 export { VignetteEffect } from './effects/VignetteEffect.js';
 export { VRPostEffects } from './VRPostEffects.js';
-export { createEffects, applyPreset, DEFAULTS, PRESETS, EFFECT_ORDER } from './presets.js';
+export { createEffects, applyPreset, applyOverrides, DEFAULTS, PRESETS, EFFECT_ORDER } from './presets.js';
