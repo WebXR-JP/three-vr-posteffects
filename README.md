@@ -1,0 +1,240 @@
+# three-vr-posteffects
+
+`WebGLRenderer.setEffects()` で使える、VR（WebXR）対応のポストプロセス集です。
+[webxr-webgpu-renderpipeline-demo](https://github.com/webxr-jp/webxr-webgpu-renderpipeline-demo) の TSL / `RenderPipeline` 向けエフェクトを GLSL と `Effect` インターフェースに移植したものです。
+
+Bloom / Lens Flare / Chromatic Aberration / Afterimage / Color Grade / Tone Mapping / Vignette / Scanlines / Film Grain / FXAA を、デモと同じ順序・同じプリセットで利用できます。
+
+## 必要環境
+
+- three.js **0.187.0 以上**
+- `new THREE.WebGLRenderer({ outputBufferType: THREE.HalfFloatType })`
+  `setEffects()` は HDR 出力バッファが必要です（既定の `UnsignedByteType` ではエフェクトが適用されません）。
+- WebXR は `WebGLRenderer` + 通常の WebXR セッションで動作します。
+  three.js r187 の XR 出力バッファ対応を利用しています。
+
+## 使い方
+
+```js
+import * as THREE from 'three';
+import { createEffects, VRPostEffects } from 'three-vr-posteffects';
+
+const renderer = new THREE.WebGLRenderer( {
+	antialias: true,
+	outputBufferType: THREE.HalfFloatType
+} );
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; // VRPostEffects が保存・管理します
+renderer.xr.enabled = true;
+
+const effects = createEffects(); // デモの既定チェーン
+const post = new VRPostEffects( renderer, effects );
+
+renderer.setAnimationLoop( () => {
+
+	renderer.render( scene, camera );
+
+} );
+```
+
+`createEffects()` はデモの既定値（Bloom / Chroma / Vignette / Film Grain / ACES）で、
+`afterimage → chromaticAberration → bloom → lensFlare → colorGrade → toneMapping → fxaa → vignette → scanlines → filmGrain`
+の順に並んだ配列を返します。
+
+### `setEffects()` を直接使う場合
+
+各エフェクトは three.js の `Effect` 契約（`render` / `setSize` / `enabled` / `needsSwap`）を満たしているので、そのまま渡せます。
+
+```js
+import { BloomEffect, VignetteEffect } from 'three-vr-posteffects';
+
+renderer.setEffects( [
+	new BloomEffect( { strength: 1.2, threshold: 0.8 } ),
+	new VignetteEffect( { intensity: 0.5 } )
+] );
+```
+
+`ToneMappingEffect` を含めない場合、トーンマッピングは three.js の最終出力パスが行います。
+含める場合は、二重適用を避けるため `renderer.toneMapping = THREE.NoToneMapping` にしてください
+（`VRPostEffects` を使うと自動で切り替わります）。
+
+`OutputPass` は `setEffects()` では不要です。入れると警告が出て二重変換になります。
+
+> `renderer.setEffects( [] )` にすると、`renderer.toneMapping === NoToneMapping` の場合は
+> three.js の最終出力パスもスキップされ、sRGB 変換が行われません（画面が暗く見えます）。
+> 全エフェクトを一時的に切るだけなら、配列は残したまま各 `effect.enabled = false` にしてください。
+
+## エフェクト
+
+| クラス | `key` | 主なプロパティ | 既定値 |
+|---|---|---|---|
+| `AfterimageEffect` | `afterimage` | `damp` | 0.85 / off |
+| `ChromaticAberrationEffect` | `chromaticAberration` | `strength`, `scale` | 0.3, 1.1 / on |
+| `BloomEffect` | `bloom` | `strength`, `radius`, `threshold`, `smoothWidth`, `resolutionScale`, `mips` | 0.9, 0.5, 0.7 / on |
+| `LensFlareEffect` | `lensFlare` | `intensity`, `threshold`, `spacing`, `attenuation`, `ghosts`, `tint`, `source` | 1.0, 0.6, 0.25, 25, 4 / off |
+| `ColorGradeEffect` | `colorGrade` | `exposure`, `contrast`, `saturation`, `hue` | 1.0, 1.05, 1.15, 0 / on |
+| `ToneMappingEffect` | `toneMapping` | `mode`, `exposure` | `ACES` / on |
+| `FXAAEffect` | `fxaa` | – | off |
+| `VignetteEffect` | `vignette` | `intensity`, `smoothness` | 0.45, 0.6 / on |
+| `ScanlinesEffect` | `scanlines` | `intensity`, `count`, `speed` | 0.25, 420, 1 / off |
+| `FilmGrainEffect` | `filmGrain` | `intensity` | 0.12 / on |
+
+- `ToneMappingEffect.mode`: `'ACES' | 'AgX' | 'Neutral' | 'Reinhard' | 'Linear' | 'None'`
+- 値を書き換えるだけで次フレームに反映されます（uniform 更新のみ）。
+- `enabled` の切り替えは `renderer` 側で毎フレーム参照されるため、再コンパイルは不要です。
+  ただし `ToneMappingEffect` の有効・無効を切り替えたときは `post.refresh()` を呼んでください。
+
+### プリセットと GUI
+
+```js
+import { PRESETS, applyPreset, createEffects, VRPostEffects } from 'three-vr-posteffects';
+
+const effects = createEffects();
+const post = new VRPostEffects( renderer, effects );
+
+applyPreset( effects, 'Retro CRT' ); // 同じオブジェクトのまま値を更新
+post.refresh();
+
+console.log( Object.keys( PRESETS ) );
+// [ 'Neon Dream', 'Clean', 'Retro CRT', 'Dream Trail', 'Overdrive' ]
+```
+
+`createEffects( overrides )` で個別に上書きもできます。
+
+```js
+const effects = createEffects( {
+	bloom: { strength: 1.6, threshold: 0.5 },
+	lensFlare: { enabled: true },
+	toneMapping: { mode: 'AgX' }
+} );
+```
+
+### カスタムエフェクト
+
+`PostEffect` を継承すると、`setEffects()` 互換の 1 パスエフェクトを追加できます。
+フラグメントシェーダでは `uTexture` / `vUv` と、下記のステレオ補助関数が使えます。
+
+```js
+import * as THREE from 'three';
+import { PostEffect } from 'three-vr-posteffects';
+
+class MyTintEffect extends PostEffect {
+
+	constructor() {
+
+		super( {
+			name: 'My Tint',
+			key: 'myTint',
+			fragmentShader: /* glsl */ `
+				uniform sampler2D uTexture;
+				uniform vec3 uColor;
+				varying vec2 vUv;
+				void main() {
+					vec4 base = texture2D( uTexture, vUv );
+					gl_FragColor = vec4( base.rgb * uColor, base.a );
+				}
+			`,
+			uniforms: { uColor: { value: new THREE.Color( 1.0, 0.8, 1.0 ) } }
+		} );
+
+	}
+
+}
+```
+
+ステレオ用ヘルパー（`src/core/shaderChunks.js`）:
+
+- `effectEyeLocalUv( uv )` — その目の 0..1 UV
+- `effectEyeIndex( uv )` — 左 0 / 右 1
+- `effectFullUv( eye, localUv )` — 目ローカル UV をバッファ UV に戻す
+- `effectClampToEye( fullUv, referenceUv )` — ブレンドが継ぎ目をまたがないようクランプ
+- `effectWrapEye( fullUv, referenceUv )` — 目の範囲内でラップ
+
+## VR での扱い
+
+WebGL の WebXR では、`setEffects()` の出力バッファは左右の目が横に並んだ
+side-by-side テクスチャ（1 枚）として扱われます。画面全体を 1 回のフルスクリーンパスで処理するため、
+次の点を目ごとに補正しています。
+
+- **放射状エフェクト**: Vignette / Chromatic Aberration / Lens Flare / Scanlines は、
+  テクスチャ全体の中心ではなく「その目の中心」を基準に計算します。
+- **Bloom のブラー**: side-by-side の継ぎ目（テクスチャ中央）をまたいでサンプルしないよう、
+  ブラーのタップを目の範囲にクランプします。片目だけの明るい部分が反対の目に滲みません。
+- **Afterimage**: 履歴バッファは左右で共有しますが、ピクセル単位なので目をまたぐ混色は起きません。
+- **FXAA**: 継ぎ目付近の 1〜2px は例外的に左右をまたぐ可能性があります（実用上は目立ちません）。
+
+`PostEffect.stereo` は既定で `'auto'` です。WebXR のビューポート幅から side-by-side を判定します。
+ヘッドセットなしで side-by-side プレビューを試す場合は `true` を設定してください。
+
+```js
+for ( const effect of effects ) effect.stereo = true; // SBS プレビュー時
+```
+
+three.js の WebGL XR が side-by-side の 1 テクスチャを返す構成を前提にしています。
+目ごとに独立したレイヤーを返す構成では `camera.viewport.width` が出力幅と等しくなり、
+`stereo` は自動で無効になります（各目が別テクスチャなので放射状補正は不要ですが、
+`setEffects()` の 1 パスで両眼に適用できるかは three.js / ブラウザ側の対応に依存します）。
+
+### MSAA と解像度スケール
+
+- **MSAA**: `WebGLOutput` のシーン用バッファは `new WebGLRenderer({ antialias: true })` のとき
+  4x MSAA になります。デモの「MSAA 4x」トグルに相当するもので、実行中には切り替えられません。
+- **レンダースケール**: デモの「Scene Pass Scale」は `setEffects()` のシーンパスには適用できません。
+  全体の負荷を下げたい場合は WebXR の `renderer.xr.setFramebufferScaleFactor( 0.8 )` を使ってください。
+  Bloom 自体の解像度は `BloomEffect.resolutionScale` で下げられます。
+
+VR では Bloom が最も重いエフェクトです（5 ミップ × 分離ブラー）。
+`new BloomEffect({ mips: 3, resolutionScale: 0.5 })` のように負荷を下げるか、
+使わないエフェクトを `enabled = false` にしてください。
+
+### UI オーバーレイ
+
+`setEffects()` は「レンダーターゲットが null または XR 出力のとき」に毎回チェーンを実行します。
+そのため、ポストプロセスの後に別シーン（VR パネルなど）を `renderer.render()` で重ねると、
+そのシーンだけが新しいチェーン入力になります。UI をエフェクトの外に置きたい場合は、
+UI を専用の Effect 内で描くか、UI 側のレンダリングを別経路にしてください。
+本リポジトリのサンプルは 3D シーンのみを対象にしています。
+
+## サンプル
+
+```bash
+npm install
+npm run dev
+```
+
+- デスクトップ: `https://localhost:5173/`（自己署名証明書の警告は許可）
+- ヘッドセット: `https://<PCのIP>:5173/`（WebXR のセキュアコンテキスト要件）
+- 証明書を使わない場合: `NO_HTTPS=1 npm run dev` → `http://localhost:5173/`
+
+GUI の **Preview → Stereo preview (SBS)** をオンにすると、ヘッドセットなしで
+左右 2 眼の side-by-side バッファに対して同じポストプロセスを実行できます。
+
+### ヘッドレスでの確認
+
+`test/run.mjs` は Playwright（Chromium の SwiftShader）でデスクトップ描画・SBS プレビュー・
+全エフェクト有効時のシェーダーコンパイル・高 DPI の SBS プレビューを確認し、
+`test/output/` にスクリーンショットを保存します。
+
+```bash
+npm test
+# Chromium が見つからない場合
+CHROME_PATH=/path/to/chrome npm test
+```
+
+## デモ（WebGPU 版）との違い
+
+- TSL ノードではなく GLSL の `ShaderMaterial` で実装しています。
+- Bloom は `BloomNode` と同じ 5 ミップの分離ガウシアン（係数・合成ウェイトも同じ）です。
+- Lens Flare は、チェーン内の `BloomEffect` が有効なときはその bloom のみのテクスチャを入力にします
+  （デモの `lensflare( bloomNode )` と同じ）。単体で使う場合はシーンから直接作ります。
+- デモの「Tone Mapping」は `ToneMappingEffect` としてチェーン内に入ります。
+  最終出力の sRGB 変換は three.js の出力パスが行います。
+- Vignette / Scanlines / Film Grain / FXAA はデモでは sRGB 変換後にかかりますが、
+  この実装では線形の表示参照値（トーンマッピング後・sRGB 変換前）に対して実行されます。
+  乗算系の見た目はほぼ同じで、FXAA の輝度判定だけ少し差が出ます。
+- `MSAA` と `renderScale` は上記のとおり `setEffects()` の制約に合わせて扱いが異なります。
+
+## ライセンス
+
+MIT。エフェクトの数式の一部は three.js（MIT）および参照デモの実装に基づいています。
