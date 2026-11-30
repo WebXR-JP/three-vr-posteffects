@@ -54,10 +54,31 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 	const onReadyRef = useRef( onReady );
 	onReadyRef.current = onReady;
 
+	// Latest props for the install effect, so a re-install (StrictMode, HMR,
+	// renderer change) starts from the correct preset/config state.
+	const latestRef = useRef( { preset, config, effectsProp } );
+	latestRef.current = { preset, config, effectsProp };
+
 	// Install/detach. Detaching keeps the effects alive for StrictMode and HMR.
 	useEffect( () => {
 
 		if ( effects === null ) return undefined;
+
+		const latest = latestRef.current;
+
+		// Configure before installing so the very first rendered frame already
+		// has the requested state (no flash of the default preset).
+		if ( latest.preset !== undefined ) {
+
+			applyPreset( effects, latest.preset );
+
+		} else if ( latest.effectsProp === undefined ) {
+
+			for ( const effect of effects ) effect.enabled = false;
+
+		}
+
+		if ( latest.config !== undefined ) applyOverrides( effects, latest.config );
 
 		const manager = new VRPostEffects( gl, effects, { manageToneMapping } );
 		managerRef.current = manager;
