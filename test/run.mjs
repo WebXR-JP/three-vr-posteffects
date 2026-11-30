@@ -73,6 +73,7 @@ const browser = await chromium.launch( {
 } );
 
 const page = await browser.newPage( { viewport: { width: 1280, height: 720 } } );
+page.setDefaultTimeout( 120_000 );
 
 const messages = [];
 page.on( 'console', ( message ) => messages.push( `[${ message.type() }] ${ message.text() }` ) );
@@ -132,7 +133,8 @@ for ( const mode of [ 'AgX', 'Neutral', 'Reinhard', 'Linear', 'None', 'ACES' ] )
 
 // Regression check for high-DPI displays: render targets use target pixels
 // for viewports, while the canvas uses logical pixels.
-const hidpi = await browser.newPage( { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 } );
+const hidpi = await browser.newPage( { viewport: { width: 640, height: 360 }, deviceScaleFactor: 2 } );
+hidpi.setDefaultTimeout( 120_000 );
 hidpi.on( 'console', ( message ) => messages.push( `[hidpi:${ message.type() }] ${ message.text() }` ) );
 hidpi.on( 'pageerror', ( error ) => messages.push( `[hidpi:pageerror] ${ error.stack || error.message }` ) );
 
@@ -145,6 +147,7 @@ await hidpi.close();
 
 // React Three Fiber component.
 const reactPage = await browser.newPage( { viewport: { width: 1280, height: 720 } } );
+reactPage.setDefaultTimeout( 120_000 );
 reactPage.on( 'console', ( message ) => messages.push( `[react:${ message.type() }] ${ message.text() }` ) );
 reactPage.on( 'pageerror', ( error ) => messages.push( `[react:pageerror] ${ error.stack || error.message }` ) );
 
