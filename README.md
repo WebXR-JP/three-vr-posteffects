@@ -242,6 +242,8 @@ post.current.dispose(); // 明示的に破棄する場合
   XR の side-by-side 判定と目ごとの補正はそのまま動作します。
 - `react` と `@react-three/fiber` は optional peer dependency です。通常の WebGL 利用では不要です。
 - Next.js などでは `'use client'` 内で `<Canvas>` と一緒に使ってください（R3F 自体がクライアント専用です）。
+- アンマウント時は `detach()` のみ行い、エフェクトは破棄しません（StrictMode / HMR 対応）。
+  明示的に破棄する場合は `ref` の `dispose()` を呼んでください。
 
 ## VR での扱い
 
