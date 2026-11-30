@@ -39,6 +39,7 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 	} = props;
 
 	const gl = useThree( ( state ) => state.gl );
+	const invalidate = useThree( ( state ) => state.invalidate );
 
 	// Create the fallback chain lazily, and only when a custom chain is not used.
 	const fallback = useMemo(
@@ -60,6 +61,7 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 		const manager = new VRPostEffects( gl, effects, { manageToneMapping } );
 		managerRef.current = manager;
 		onReadyRef.current?.( effects, manager );
+		invalidate?.();
 
 		return () => {
 
@@ -67,9 +69,11 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 
 			if ( managerRef.current === manager ) managerRef.current = null;
 
+			invalidate?.();
+
 		};
 
-	}, [ gl, effects, manageToneMapping ] );
+	}, [ gl, effects, manageToneMapping, invalidate ] );
 
 	// Preset/config updates. Restore any bypass first so the preset's enabled
 	// flags become the new baseline, then bypass again if needed.
@@ -88,13 +92,16 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 		if ( enabled === false ) manager?.setBypassed( true );
 		else manager?.refresh();
 
-	}, [ effects, preset, config ] ); // `enabled` is handled by the effect below.
+		invalidate?.();
+
+	}, [ effects, preset, config, invalidate ] ); // `enabled` is handled by the effect below.
 
 	useEffect( () => {
 
 		managerRef.current?.setBypassed( enabled === false );
+		invalidate?.();
 
-	}, [ enabled, effects, gl ] );
+	}, [ enabled, effects, gl, invalidate ] );
 
 	// R3F may change renderer.toneMapping (e.g. the `flat` prop). When the chain
 	// owns the display transform, keep the final output pass neutral.
@@ -127,25 +134,29 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 			if ( effects === null ) return;
 			applyPreset( effects, name );
 			managerRef.current?.refresh();
+			invalidate?.();
 
 		},
 		setBypassed( value ) {
 
 			managerRef.current?.setBypassed( value === true );
+			invalidate?.();
 
 		},
 		refresh() {
 
 			managerRef.current?.refresh();
+			invalidate?.();
 
 		},
 		dispose() {
 
 			managerRef.current?.dispose();
 			managerRef.current = null;
+			invalidate?.();
 
 		}
-	} ), [ effects ] );
+	} ), [ effects, invalidate ] );
 
 	return null;
 
