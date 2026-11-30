@@ -4,6 +4,12 @@ import { NoToneMapping } from 'three';
 
 import { applyOverrides, applyPreset, createEffects, VRPostEffects } from '../index.js';
 
+function isPresetSpecified( preset ) {
+
+	return preset !== undefined && preset !== null && preset !== '';
+
+}
+
 /**
  * Installs a post-processing chain on the R3F renderer.
  *
@@ -44,8 +50,8 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 
 	// Create the fallback chain lazily, and only when a custom chain is not used.
 	const fallback = useMemo(
-		() => ( effectsProp === undefined ? createEffects() : null ),
-		[ effectsProp === undefined ]
+		() => ( effectsProp == null ? createEffects() : null ),
+		[ effectsProp == null ]
 	);
 
 	const effects = effectsProp ?? fallback;
@@ -68,17 +74,17 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 
 		// Configure before installing so the very first rendered frame already
 		// has the requested state (no flash of the default preset).
-		if ( latest.preset !== undefined ) {
+		if ( isPresetSpecified( latest.preset ) ) {
 
 			applyPreset( effects, latest.preset );
 
-		} else if ( latest.effectsProp === undefined ) {
+		} else if ( latest.effectsProp == null ) {
 
 			for ( const effect of effects ) effect.enabled = false;
 
 		}
 
-		if ( latest.config !== undefined ) applyOverrides( effects, latest.config );
+		if ( latest.config != null ) applyOverrides( effects, latest.config );
 
 		const manager = new VRPostEffects( gl, effects, { manageToneMapping } );
 		managerRef.current = manager;
@@ -111,17 +117,17 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 
 		manager?.setBypassed( false );
 
-		if ( preset !== undefined ) {
+		if ( isPresetSpecified( preset ) ) {
 
 			applyPreset( effects, preset );
 
-		} else if ( effectsProp === undefined ) {
+		} else if ( effectsProp == null ) {
 
 			for ( const effect of effects ) effect.enabled = false;
 
 		}
 
-		if ( config !== undefined ) applyOverrides( effects, config );
+		if ( config != null ) applyOverrides( effects, config );
 
 		if ( enabled === false ) manager?.setBypassed( true );
 		else manager?.refresh();
