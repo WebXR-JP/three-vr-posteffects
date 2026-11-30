@@ -220,7 +220,7 @@ function App() {
 		<>
 			<div className="overlay">
 				<div className="panel">
-					<h1>R3F × three-vr-posteffects</h1>
+					<h1>R3F × @webxr-jp/three-vr-posteffects</h1>
 
 					<div className="row">
 						<label htmlFor="preset">Preset</label>

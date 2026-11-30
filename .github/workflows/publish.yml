@@ -1,0 +1,32 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      # Trusted publishing (OIDC) には npm 11.5.1 以上が必要
+      - run: npm install -g npm@latest
+
+      - run: npm ci
+      - run: npm run build
+
+      # OIDC の短命トークンで公開。--provenance で attestation を付ける。
+      # NODE_AUTH_TOKEN は設定しない（設定するとトークン認証にフォールバックする）。
+      - run: npm publish --access public --provenance

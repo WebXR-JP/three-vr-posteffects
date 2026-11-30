@@ -1,10 +1,24 @@
-# three-vr-posteffects
+# @webxr-jp/three-vr-posteffects
+
+[![npm version](https://img.shields.io/npm/v/@webxr-jp/three-vr-posteffects.svg)](https://www.npmjs.com/package/@webxr-jp/three-vr-posteffects)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 `WebGLRenderer.setEffects()` で使える、VR（WebXR）対応のポストプロセス集です。
 [webxr-webgpu-renderpipeline-demo](https://github.com/webxr-jp/webxr-webgpu-renderpipeline-demo) の TSL / `RenderPipeline` 向けエフェクトを GLSL と `Effect` インターフェースに移植したものです。
 
 Bloom / Lens Flare / Chromatic Aberration / Afterimage / Color Grade / Tone Mapping / Vignette / Scanlines / Film Grain / FXAA を、デモと同じ順序・同じプリセットで利用できます。
 React Three Fiber 用の `<PostEffects>` コンポーネントも同梱しています。
+
+ソースコード: [WebXR-JP/three-vr-posteffects](https://github.com/WebXR-JP/three-vr-posteffects)
+
+## インストール
+
+```bash
+npm install @webxr-jp/three-vr-posteffects
+```
+
+React Three Fiber の `<PostEffects>` を使う場合は `react` と `@react-three/fiber` も必要です。
+通常の WebGL 利用では不要です。
 
 ## 必要環境
 
@@ -18,7 +32,7 @@ React Three Fiber 用の `<PostEffects>` コンポーネントも同梱してい
 
 ```js
 import * as THREE from 'three';
-import { createEffects, VRPostEffects } from 'three-vr-posteffects';
+import { createEffects, VRPostEffects } from '@webxr-jp/three-vr-posteffects';
 
 const renderer = new THREE.WebGLRenderer( {
 	antialias: true,
@@ -48,7 +62,7 @@ renderer.setAnimationLoop( () => {
 各エフェクトは three.js の `Effect` 契約（`render` / `setSize` / `enabled` / `needsSwap`）を満たしているので、そのまま渡せます。
 
 ```js
-import { BloomEffect, VignetteEffect } from 'three-vr-posteffects';
+import { BloomEffect, VignetteEffect } from '@webxr-jp/three-vr-posteffects';
 
 renderer.setEffects( [
 	new BloomEffect( { strength: 1.2, threshold: 0.8 } ),
@@ -92,7 +106,7 @@ renderer.setEffects( [
 ### プリセットと GUI
 
 ```js
-import { PRESETS, applyPreset, createEffects, VRPostEffects } from 'three-vr-posteffects';
+import { PRESETS, applyPreset, createEffects, VRPostEffects } from '@webxr-jp/three-vr-posteffects';
 
 const effects = createEffects();
 const post = new VRPostEffects( renderer, effects );
@@ -121,7 +135,7 @@ const effects = createEffects( {
 
 ```js
 import * as THREE from 'three';
-import { PostEffect } from 'three-vr-posteffects';
+import { PostEffect } from '@webxr-jp/three-vr-posteffects';
 
 class MyTintEffect extends PostEffect {
 
@@ -157,13 +171,13 @@ class MyTintEffect extends PostEffect {
 
 ## React Three Fiber
 
-`three-vr-posteffects/react` から `<PostEffects>` を読み込めます。`<Canvas>` の中で一度置くだけで、
+`@webxr-jp/three-vr-posteffects/react` から `<PostEffects>` を読み込めます。`<Canvas>` の中で一度置くだけで、
 `renderer.setEffects()` のインストール・更新・解除を管理します（何も描画しません）。
 
 ```jsx
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { PostEffects } from 'three-vr-posteffects/react';
+import { PostEffects } from '@webxr-jp/three-vr-posteffects/react';
 
 export function App() {
 
@@ -223,7 +237,7 @@ const config = useMemo( () => ( {
 
 ```jsx
 import { useMemo } from 'react';
-import { BloomEffect, PostEffects, VignetteEffect } from 'three-vr-posteffects/react';
+import { BloomEffect, PostEffects, VignetteEffect } from '@webxr-jp/three-vr-posteffects/react';
 
 const effects = useMemo( () => [
 	new BloomEffect( { strength: 1.2, threshold: 0.8 } ),

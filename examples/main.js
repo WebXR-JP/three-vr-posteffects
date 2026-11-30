@@ -54,7 +54,7 @@ const post = new VRPostEffects( renderer, effects );
 // ---------------------------------------------------------------------------
 
 const view = { bypass: false, stereoPreview: false };
-const gui = new GUI( { title: 'three-vr-posteffects', width: 310 } );
+const gui = new GUI( { title: '@webxr-jp/three-vr-posteffects', width: 310 } );
 const controllers = [];
 
 function add( folder, object, property, ...args ) {

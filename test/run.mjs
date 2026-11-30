@@ -9,7 +9,9 @@ const candidates = [
 	`${ process.env.HOME }/.cache/ms-playwright/chromium-1200/chrome-linux64/chrome`,
 	`${ process.env.HOME }/.cache/ms-playwright/chromium-1200/chrome-linux/chrome`,
 	'/usr/bin/google-chrome',
+	'/usr/bin/google-chrome-stable',
 	'/usr/bin/chromium',
+	'/usr/bin/chromium-browser',
 	'/run/current-system/sw/bin/google-chrome'
 ];
 

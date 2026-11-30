@@ -1,5 +1,5 @@
 {
-  "name": "three-vr-posteffects",
+  "name": "@webxr-jp/three-vr-posteffects",
   "version": "0.1.0",
   "description": "VR-ready post-processing effects for THREE.WebGLRenderer.setEffects() (vanilla + React Three Fiber)",
   "type": "module",
@@ -51,5 +51,17 @@
     "postprocessing",
     "react-three-fiber",
     "r3f"
-  ]
+  ],
+  "author": "WebXR-JP",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WebXR-JP/three-vr-posteffects.git"
+  },
+  "homepage": "https://github.com/WebXR-JP/three-vr-posteffects#readme",
+  "bugs": {
+    "url": "https://github.com/WebXR-JP/three-vr-posteffects/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }
