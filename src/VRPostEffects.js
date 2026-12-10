@@ -22,7 +22,7 @@ export class VRPostEffects {
 
 		if ( typeof renderer.setEffects !== 'function' ) {
 
-			throw new Error( '@webxr-jp/three-vr-posteffects requires three.js r187 or newer (WebGLRenderer.setEffects).' );
+			throw new Error( '@webxr-jp/three-vr-posteffects requires three.js r182 or newer (WebGLRenderer.setEffects).' );
 
 		}
 

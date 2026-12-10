@@ -22,14 +22,13 @@ React Three Fiber の `<PostEffects>` を使う場合は `react` と `@react-thr
 
 ## 必要環境
 
-- three.js **0.187.0 以上**
+- three.js **0.182.0 以上**
 - `new THREE.WebGLRenderer({ outputBufferType: THREE.HalfFloatType })`
   `setEffects()` は HDR 出力バッファが必要です（既定の `UnsignedByteType` ではエフェクトが適用されません）。
 - WebXR は `WebGLRenderer` + 通常の WebXR セッションで動作します。
-  `setEffects()` 自体は r182 から使えますが、本リポジトリは r187 の
-  `setViewport()` / `setScissor()` の pixelRatio 修正（レンダーターゲットバインド中は
-  pixelRatio を掛けない）を前提に動作確認しています。SBS ステレオプレビューを
-  devicePixelRatio > 1 で使う場合は r187 以上が必要です。
+  three.js r182 / r187 と PICO 4 実機で動作確認しています。
+  SBS ステレオプレビューを devicePixelRatio > 1 で使う場合だけ、r187 の
+  `setViewport()` / `setScissor()` の pixelRatio 修正が必要です。
 
 ## 使い方
 
