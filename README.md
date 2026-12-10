@@ -26,7 +26,10 @@ React Three Fiber の `<PostEffects>` を使う場合は `react` と `@react-thr
 - `new THREE.WebGLRenderer({ outputBufferType: THREE.HalfFloatType })`
   `setEffects()` は HDR 出力バッファが必要です（既定の `UnsignedByteType` ではエフェクトが適用されません）。
 - WebXR は `WebGLRenderer` + 通常の WebXR セッションで動作します。
-  three.js r187 の XR 出力バッファ対応を利用しています。
+  `setEffects()` 自体は r182 から使えますが、本リポジトリは r187 の
+  `setViewport()` / `setScissor()` の pixelRatio 修正（レンダーターゲットバインド中は
+  pixelRatio を掛けない）を前提に動作確認しています。SBS ステレオプレビューを
+  devicePixelRatio > 1 で使う場合は r187 以上が必要です。
 
 ## 使い方
 
