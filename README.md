@@ -250,6 +250,40 @@ const effects = useMemo( () => [
 <PostEffects effects={ effects } />;
 ```
 
+### JSX でチェーンを組む
+
+`<PostEffects>` の子要素に各エフェクトのコンポーネントを並べると、その順序でチェーンを組めます。
+
+```jsx
+import {
+	Afterimage,
+	Bloom,
+	FXAA,
+	LensFlare,
+	PostEffects,
+	ToneMapping,
+	Vignette
+} from '@webxr-jp/three-vr-posteffects/react';
+
+<PostEffects enabled={ enabled } manageToneMapping>
+	<Afterimage damp={ 0.9 } />
+	<Bloom strength={ 1.8 } />
+	<LensFlare />
+	<ToneMapping mode="ACES" />
+	<FXAA />
+	<Vignette intensity={ 0.5 } />
+</PostEffects>;
+```
+
+- 子要素の順序がそのままレンダリング順です。子コンポーネントは描画されず、フックも使えません（宣言のための記述子です）。
+- 子コンポーネントの props 名は各 Effect クラスのコンストラクタ引数と同じです（例: `<Bloom strength radius threshold … />`）。`enabled={ false }` でそのエフェクトだけ無効化できます。
+- props を後から削除したり `undefined` を渡したりすると未指定として扱われ、既定値に戻ります（`enabled` は `true`、それ以外は `DEFAULTS` の値。`DEFAULTS` にない項目はそのままです）。`Color` などのオブジェクト値も旧オブジェクトを mutate せず、新しい値を渡してください。
+- 同じエフェクトを複数置く場合は、各要素に `key` を付けてください。`key` がないと出現位置で同一性を判定するため、並べ替えや挿入で状態が入れ替わることがあります。
+- `<LensFlare />` の `source` にはチェーン内のエフェクトの `key` かその要素の `key`（identity）を文字列で指定できます（例: `source="bloom"`）。省略した場合は直前にある `<Bloom />` に自動リンクします。解決できない場合は `null`（シーンを入力）になり、開発時の警告が出ます。
+- 子要素を使う場合は `preset` / `config` は適用されず、開発時の警告が出ます（preset 対応は今後）。`effects` prop と子要素を同時に渡した場合は子要素が優先され、警告が出ます。これらの警告は開発ビルドのみに出て、production ビルドでは出ません。
+- `<PostEffects>{ cond ? <Bloom /> : null }</PostEffects>` のように `children` として `null` / `false` を渡した場合は空のチェーンになります（`preset` 等の従来経路には落ちません）。
+- 並べ替えやエフェクトの増減を行っても、同じ `key`（または位置）のインスタンスは再利用されます。props の値だけを変えた場合はインスタンスを再構築せずに反映されます（ただし `<Bloom mips={ … } />` の変更は、そのインスタンスの作り直しが必要です）。
+
 ### ref
 
 ```jsx

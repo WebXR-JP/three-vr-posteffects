@@ -9,7 +9,8 @@ const useHttps = process.env.NO_HTTPS !== '1';
 
 const input = {
 	main: fileURLToPath( new URL( './examples/index.html', import.meta.url ) ),
-	react: fileURLToPath( new URL( './examples/react/index.html', import.meta.url ) )
+	react: fileURLToPath( new URL( './examples/react/index.html', import.meta.url ) ),
+	'react-children': fileURLToPath( new URL( './examples/react/children.html', import.meta.url ) )
 };
 
 export default defineConfig( {

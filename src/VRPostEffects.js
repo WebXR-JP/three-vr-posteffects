@@ -44,6 +44,12 @@ export class VRPostEffects {
 
 	}
 
+	get isBypassed() {
+
+		return this._bypassState !== null;
+
+	}
+
 	install() {
 
 		if ( this.manageToneMapping === true ) {
@@ -86,6 +92,36 @@ export class VRPostEffects {
 	setEffects( effects ) {
 
 		this.effects = effects;
+
+		// Keep an active bypass applied to the new chain: record each new
+		// effect's current flag, then turn it off like the rest. Effects
+		// leaving the chain get their snapshot back and are dropped from
+		// the map, so they are not left disabled forever.
+		if ( this._bypassState !== null ) {
+
+			const retained = new Set( this.effects );
+
+			for ( const [ effect, enabled ] of [ ...this._bypassState ] ) {
+
+				if ( ! retained.has( effect ) ) {
+
+					effect.enabled = enabled;
+					this._bypassState.delete( effect );
+
+				}
+
+			}
+
+			for ( const effect of this.effects ) {
+
+				if ( ! this._bypassState.has( effect ) ) this._bypassState.set( effect, effect.enabled );
+
+				effect.enabled = false;
+
+			}
+
+		}
+
 		return this.install();
 
 	}
@@ -115,13 +151,17 @@ export class VRPostEffects {
 
 			const wasBypassed = this._bypassState !== null;
 
-			if ( wasBypassed === false ) {
+			// Keyed by instance (not index) so reordering the chain while
+			// bypassed cannot restore one effect's flag onto another.
+			if ( wasBypassed === false ) this._bypassState = new Map();
 
-				this._bypassState = this.effects.map( ( effect ) => effect.enabled );
+			for ( const effect of this.effects ) {
+
+				if ( ! this._bypassState.has( effect ) ) this._bypassState.set( effect, effect.enabled );
+
+				effect.enabled = false;
 
 			}
-
-			for ( const effect of this.effects ) effect.enabled = false;
 
 			if ( wasBypassed === false ) {
 
@@ -153,9 +193,9 @@ export class VRPostEffects {
 
 		if ( this._bypassState === null ) return;
 
-		for ( let i = 0; i < this.effects.length; i ++ ) {
+		for ( const effect of this.effects ) {
 
-			if ( i < this._bypassState.length ) this.effects[ i ].enabled = this._bypassState[ i ];
+			if ( this._bypassState.has( effect ) ) effect.enabled = this._bypassState.get( effect );
 
 		}
 
