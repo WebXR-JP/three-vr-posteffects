@@ -3,6 +3,11 @@ import { NoToneMapping } from 'three';
 import { applyPreset } from './presets.js';
 
 /**
+ * @typedef {Object} VRPostEffectsOptions
+ * @property {boolean} [manageToneMapping=true]
+ */
+
+/**
  * Small convenience wrapper around `renderer.setEffects()`.
  *
  * It does two things on top of the raw renderer API:
@@ -14,9 +19,8 @@ export class VRPostEffects {
 
 	/**
 	 * @param {import('three').WebGLRenderer} renderer
-	 * @param {Array} [effects] - Effects from `createEffects()` or your own array.
-	 * @param {Object} [options]
-	 * @param {boolean} [options.manageToneMapping=true]
+	 * @param {Array<import('./core/PostEffect.js').AnyEffect>} [effects] - Effects from `createEffects()` or your own array.
+	 * @param {VRPostEffectsOptions} [options]
 	 */
 	constructor( renderer, effects = [], { manageToneMapping = true } = {} ) {
 
@@ -30,26 +34,32 @@ export class VRPostEffects {
 		this.effects = effects;
 		this.manageToneMapping = manageToneMapping;
 
+		/** @private @type {?import('three').ToneMapping} */
 		this._savedToneMapping = null;
+		/** @private @type {?Map<import('./core/PostEffect.js').AnyEffect, boolean>} */
 		this._bypassState = null;
+		/** @private @type {boolean} */
 		this._disposed = false;
 
 		this.install();
 
 	}
 
+	/** @returns {boolean} */
 	get hasToneMappingEffect() {
 
 		return this.effects.some( ( effect ) => effect.isToneMappingEffect === true && effect.enabled !== false );
 
 	}
 
+	/** @returns {boolean} */
 	get isBypassed() {
 
 		return this._bypassState !== null;
 
 	}
 
+	/** @returns {this} */
 	install() {
 
 		if ( this.manageToneMapping === true ) {
@@ -82,6 +92,8 @@ export class VRPostEffects {
 	/**
 	 * Call after changing `effect.enabled` so the renderer tone mapping state
 	 * follows the presence of the ToneMappingEffect.
+	 *
+	 * @returns {this}
 	 */
 	refresh() {
 
@@ -89,6 +101,10 @@ export class VRPostEffects {
 
 	}
 
+	/**
+	 * @param {Array<import('./core/PostEffect.js').AnyEffect>} effects
+	 * @returns {this}
+	 */
 	setEffects( effects ) {
 
 		this.effects = effects;
@@ -126,6 +142,11 @@ export class VRPostEffects {
 
 	}
 
+	/**
+	 * @param {string} key
+	 * @param {boolean} enabled
+	 * @returns {this}
+	 */
 	setEnabled( key, enabled ) {
 
 		for ( const effect of this.effects ) {
@@ -144,6 +165,9 @@ export class VRPostEffects {
 	 *
 	 * This is preferable to `setEffects( [] )`, which would also skip the
 	 * renderer's final sRGB output pass when tone mapping is NoToneMapping.
+	 *
+	 * @param {boolean} bypassed
+	 * @returns {this}
 	 */
 	setBypassed( bypassed ) {
 
@@ -189,6 +213,7 @@ export class VRPostEffects {
 
 	}
 
+	/** @private */
 	_restoreBypass() {
 
 		if ( this._bypassState === null ) return;
@@ -207,6 +232,8 @@ export class VRPostEffects {
 	 * Detaches the chain from the renderer without disposing the effects.
 	 * Useful for React StrictMode / hot reload, where the same chain is
 	 * installed again after a cleanup.
+	 *
+	 * @returns {this}
 	 */
 	detach() {
 
@@ -227,6 +254,10 @@ export class VRPostEffects {
 
 	}
 
+	/**
+	 * @param {import('./presets.js').PresetName} name
+	 * @returns {this}
+	 */
 	setPreset( name ) {
 
 		applyPreset( this.effects, name );

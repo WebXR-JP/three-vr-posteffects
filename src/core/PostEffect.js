@@ -20,6 +20,26 @@ const mesh = new Mesh( geometry, null );
 mesh.frustumCulled = false;
 
 /**
+ * Options for {@link PostEffect}.
+ *
+ * @typedef {Object} PostEffectOptions
+ * @property {string} [name] - Human readable name (also used for RenderInfo).
+ * @property {string} [key] - Preset key, e.g. `'bloom'`.
+ * @property {string} fragmentShader - Fragment shader (without the stereo chunk).
+ * @property {Record<string, import('three').IUniform>} [uniforms] - Extra uniforms.
+ * @property {boolean} [needsSwap=true] - Whether the chain should swap buffers after this effect.
+ */
+
+/**
+ * Any effect that can sit in a `setEffects()` chain. `FXAAEffect` does not
+ * extend `PostEffect` (it draws through three's FXAAShader directly), so
+ * chain-wide APIs use this union instead of `PostEffect` alone. This is a
+ * type-only reference: FXAAEffect.js does not import this module at runtime.
+ *
+ * @typedef {PostEffect | import('../effects/FXAAEffect.js').FXAAEffect} AnyEffect
+ */
+
+/**
  * Base class for an effect compatible with `WebGLRenderer.setEffects()`.
  *
  * Subclasses provide a fragment shader that samples `uTexture` and may add
@@ -28,12 +48,7 @@ mesh.frustumCulled = false;
 export class PostEffect {
 
 	/**
-	 * @param {Object} options
-	 * @param {string} options.name - Human readable name (also used for RenderInfo).
-	 * @param {string} options.key - Preset key, e.g. `'bloom'`.
-	 * @param {string} options.fragmentShader - Fragment shader (without the stereo chunk).
-	 * @param {Object} [options.uniforms] - Extra uniforms.
-	 * @param {boolean} [options.needsSwap=true] - Whether the chain should swap buffers after this effect.
+	 * @param {PostEffectOptions} options
 	 */
 	constructor( { name = 'PostEffect', key = '', fragmentShader, uniforms = {}, needsSwap = true } ) {
 
@@ -53,6 +68,7 @@ export class PostEffect {
 		 */
 		this.stereo = 'auto';
 
+		/** @type {Record<string, import('three').IUniform>} */
 		this.uniforms = {
 			uTexture: { value: null },
 			uResolution: { value: new Vector2( 1, 1 ) },
@@ -71,6 +87,7 @@ export class PostEffect {
 			toneMapped: false
 		} );
 
+		/** @private @type {Vector2} */
 		this._size = new Vector2( 1, 1 );
 
 	}
@@ -78,6 +95,9 @@ export class PostEffect {
 	/**
 	 * Called by the renderer when the output size changes (which includes the
 	 * WebXR projection layer size).
+	 *
+	 * @param {number} width
+	 * @param {number} height
 	 */
 	setSize( width, height ) {
 
@@ -88,6 +108,10 @@ export class PostEffect {
 
 	/**
 	 * Resolves `this.stereo` to a boolean for the current render.
+	 *
+	 * @param {import('three').WebGLRenderer} renderer
+	 * @param {number} width
+	 * @returns {boolean}
 	 */
 	resolveStereo( renderer, width ) {
 
@@ -112,6 +136,13 @@ export class PostEffect {
 
 	/**
 	 * Draws a full-screen pass into `target`.
+	 *
+	 * @param {import('three').WebGLRenderer} renderer
+	 * @param {ShaderMaterial} material
+	 * @param {?import('three').WebGLRenderTarget} target
+	 * @param {import('three').Texture} texture
+	 * @param {number} width
+	 * @param {number} height
 	 */
 	renderPass( renderer, material, target, texture, width, height ) {
 
@@ -129,9 +160,18 @@ export class PostEffect {
 	/**
 	 * Hook for per-frame uniform updates. Runs after `uTexture`/`uResolution`
 	 * have been filled in.
+	 *
+	 * @param {import('three').WebGLRenderer} renderer
+	 * @param {import('three').WebGLRenderTarget} readBuffer
 	 */
+	/** @type {(renderer: import('three').WebGLRenderer, readBuffer: import('three').WebGLRenderTarget) => void} */
 	update( /* renderer, readBuffer, deltaTime */ ) {}
 
+	/**
+	 * @param {import('three').WebGLRenderer} renderer
+	 * @param {import('three').WebGLRenderTarget} writeBuffer
+	 * @param {import('three').WebGLRenderTarget} readBuffer
+	 */
 	render( renderer, writeBuffer, readBuffer ) {
 
 		const uniforms = this.material.uniforms;

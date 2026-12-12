@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "jsx": "react-jsx",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "esnext",
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "baseUrl": ".",
+    "paths": {
+      "@webxr-jp/three-vr-posteffects": ["./types/index.d.ts"],
+      "@webxr-jp/three-vr-posteffects/react": ["./types/react/index.d.ts"]
+    }
+  },
+  "include": ["test/types/**/*.ts", "test/types/**/*.tsx"]
+}

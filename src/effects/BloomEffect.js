@@ -107,6 +107,16 @@ void main() {
 `;
 
 /**
+ * @typedef {Object} BloomOptions
+ * @property {number} [strength]
+ * @property {number} [radius]
+ * @property {number} [threshold]
+ * @property {number} [smoothWidth]
+ * @property {number} [resolutionScale]
+ * @property {number} [mips]
+ */
+
+/**
  * Port of three's TSL `BloomNode`: a smooth luminance high-pass, five
  * progressively downsampled separable Gaussian blurs and a weighted composite.
  *
@@ -115,6 +125,9 @@ void main() {
  */
 export class BloomEffect extends PostEffect {
 
+	/**
+	 * @param {BloomOptions} [options]
+	 */
 	constructor( {
 		strength = 0.9,
 		radius = 0.5,
@@ -152,12 +165,15 @@ export class BloomEffect extends PostEffect {
 		this.resolutionScale = resolutionScale;
 		this.mips = mipCount;
 
+		/** @private @type {WebGLRenderTarget} */
 		this._brightRT = new WebGLRenderTarget( 1, 1, renderTargetOptions );
 		this._brightRT.texture.name = 'Bloom.bright';
 
+		/** @private @type {WebGLRenderTarget} */
 		this._bloomRT = new WebGLRenderTarget( 1, 1, renderTargetOptions );
 		this._bloomRT.texture.name = 'Bloom.output';
 
+		/** @private @type {ShaderMaterial} */
 		this._bloomMaterial = new ShaderMaterial( {
 			name: 'Bloom.composite',
 			uniforms: {
@@ -174,6 +190,7 @@ export class BloomEffect extends PostEffect {
 			toneMapped: false
 		} );
 
+		/** @private @type {ShaderMaterial} */
 		this._highPass = new ShaderMaterial( {
 			name: 'Bloom.highPass',
 			uniforms: {
@@ -191,8 +208,11 @@ export class BloomEffect extends PostEffect {
 			toneMapped: false
 		} );
 
+		/** @private @type {Array<WebGLRenderTarget>} */
 		this._horizontal = [];
+		/** @private @type {Array<WebGLRenderTarget>} */
 		this._vertical = [];
+		/** @private @type {Array<ShaderMaterial>} */
 		this._blurMaterials = [];
 
 		for ( let i = 0; i < this.mips; i ++ ) {
@@ -217,6 +237,11 @@ export class BloomEffect extends PostEffect {
 
 	}
 
+	/**
+	 * @private
+	 * @param {number} kernelRadius
+	 * @returns {ShaderMaterial}
+	 */
 	_createBlurMaterial( kernelRadius ) {
 
 		const coefficients = [];
@@ -275,6 +300,10 @@ export class BloomEffect extends PostEffect {
 
 	}
 
+	/**
+	 * @param {number} width
+	 * @param {number} height
+	 */
 	setSize( width, height ) {
 
 		super.setSize( width, height );
@@ -300,6 +329,11 @@ export class BloomEffect extends PostEffect {
 
 	}
 
+	/**
+	 * @param {import('three').WebGLRenderer} renderer
+	 * @param {import('three').WebGLRenderTarget} writeBuffer
+	 * @param {import('three').WebGLRenderTarget} readBuffer
+	 */
 	render( renderer, writeBuffer, readBuffer ) {
 
 		const stereo = this.resolveStereo( renderer, readBuffer.width ) ? 1 : 0;

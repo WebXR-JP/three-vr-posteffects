@@ -25,11 +25,19 @@ void main() {
 `;
 
 /**
+ * @typedef {Object} AfterimageOptions
+ * @property {number} [damp]
+ */
+
+/**
  * Frame-trail effect. History is kept in its own full-size buffer, so it works
  * unchanged on a side-by-side stereo target (each eye keeps its own history).
  */
 export class AfterimageEffect extends PostEffect {
 
+	/**
+	 * @param {AfterimageOptions} [options]
+	 */
 	constructor( { damp = 0.85 } = {} ) {
 
 		super( {
@@ -46,9 +54,11 @@ export class AfterimageEffect extends PostEffect {
 
 		const options = { type: HalfFloatType, depthBuffer: false, stencilBuffer: false };
 
+		/** @private @type {WebGLRenderTarget} */
 		this._history = new WebGLRenderTarget( 1, 1, options );
 		this._history.texture.name = 'Afterimage.history';
 
+		/** @private @type {ShaderMaterial} */
 		this._copyMaterial = new ShaderMaterial( {
 			name: 'Afterimage.copy',
 			uniforms: {
@@ -62,7 +72,9 @@ export class AfterimageEffect extends PostEffect {
 			toneMapped: false
 		} );
 
+		/** @private @type {boolean} */
 		this._needsReset = true;
+		/** @private @type {Color} */
 		this._clearColor = new Color();
 
 	}
@@ -76,6 +88,10 @@ export class AfterimageEffect extends PostEffect {
 
 	}
 
+	/**
+	 * @param {number} width
+	 * @param {number} height
+	 */
 	setSize( width, height ) {
 
 		super.setSize( width, height );
@@ -85,6 +101,11 @@ export class AfterimageEffect extends PostEffect {
 
 	}
 
+	/**
+	 * @param {import('three').WebGLRenderer} renderer
+	 * @param {import('three').WebGLRenderTarget} writeBuffer
+	 * @param {import('three').WebGLRenderTarget} readBuffer
+	 */
 	render( renderer, writeBuffer, readBuffer ) {
 
 		const uniforms = this.material.uniforms;

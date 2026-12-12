@@ -42,6 +42,18 @@ const DEFINES = {
 };
 
 /**
+ * Tone mapping curves understood by {@link ToneMappingEffect}.
+ *
+ * @typedef {'Linear'|'Reinhard'|'Cineon'|'ACES'|'AgX'|'Neutral'|'None'} ToneMappingMode
+ */
+
+/**
+ * @typedef {Object} ToneMappingOptions
+ * @property {ToneMappingMode} [mode]
+ * @property {number} [exposure]
+ */
+
+/**
  * Optional in-chain tone mapping. Use this when the LDR effects (FXAA,
  * vignette, scanlines, grain) must run after the display transform, like in
  * the reference demo.
@@ -52,6 +64,9 @@ const DEFINES = {
  */
 export class ToneMappingEffect extends PostEffect {
 
+	/**
+	 * @param {ToneMappingOptions} [options]
+	 */
 	constructor( { mode = 'ACES', exposure = 1.0 } = {} ) {
 
 		super( {
@@ -64,6 +79,7 @@ export class ToneMappingEffect extends PostEffect {
 		} );
 
 		this.isToneMappingEffect = true;
+		/** @private @type {ToneMappingMode} */
 		this._mode = 'None';
 		this.exposure = exposure;
 
@@ -71,12 +87,16 @@ export class ToneMappingEffect extends PostEffect {
 
 	}
 
+	/** @type {ToneMappingMode} */
 	get mode() {
 
 		return this._mode;
 
 	}
 
+	/**
+	 * @param {ToneMappingMode} value
+	 */
 	set mode( value ) {
 
 		if ( DEFINES[ value ] === undefined ) {
@@ -94,11 +114,15 @@ export class ToneMappingEffect extends PostEffect {
 
 	}
 
+	/**
+	 * @param {import('three').WebGLRenderer} [renderer]
+	 */
 	update( renderer ) {
 
 		if ( this._warned !== true && renderer !== undefined && renderer.toneMapping !== NoToneMapping ) {
 
 			console.warn( 'ToneMappingEffect: renderer.toneMapping must be NoToneMapping while this effect is active (use VRPostEffects or set it manually).' );
+			/** @private @type {boolean} */
 			this._warned = true;
 
 		}

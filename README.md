@@ -396,6 +396,15 @@ CHROME_PATH=/path/to/chrome npm test
   乗算系の見た目はほぼ同じで、FXAA の輝度判定だけ少し差が出ます。
 - `MSAA` と `renderScale` は上記のとおり `setEffects()` の制約に合わせて扱いが異なります。
 
+## TypeScript
+
+型定義（`.d.ts`）はソースの JSDoc から生成し、`types/` に同梱して配布します（ランタイムコードは生成時に変更されません）。`npm run build:types` で再生成でき、公開時は `prepack` により自動で生成されます。`BloomOptions` などの各エフェクトの options 型や `EffectOverrides` / `PresetName` はパッケージルートから、`PostEffectsProps` / `PostEffectsHandle` は `/react` エントリから import できます。チェーン要素の型は `AnyEffect`（`PostEffect | FXAAEffect`。FXAAEffect は `PostEffect` を継承しないため union です）で、`createEffects()` の戻りや `VRPostEffects` / `<PostEffects>` の `effects` は `AnyEffect[]` です。型定義は `three` の型を参照するため、TypeScript で利用する場合は利用側でも `@types/three` を入れてください（`three` 本体は型を同梱していません）。
+
+```bash
+npm run build:types # JSDoc から types/ を生成
+npm run test:types  # types/ を生成してから消費側の型テストを実行
+```
+
 ## ライセンス
 
 MIT。エフェクトの数式の一部は three.js（MIT）および参照デモの実装に基づいています。

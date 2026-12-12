@@ -44,11 +44,22 @@ void main() {
 `;
 
 /**
+ * @typedef {Object} ColorGradeOptions
+ * @property {number} [exposure]
+ * @property {number} [contrast]
+ * @property {number} [saturation]
+ * @property {number} [hue]
+ */
+
+/**
  * Exposure / contrast / saturation / hue grading. Designed to run on the HDR
  * (scene-referred) buffer before tone mapping, like the reference demo.
  */
 export class ColorGradeEffect extends PostEffect {
 
+	/**
+	 * @param {ColorGradeOptions} [options]
+	 */
 	constructor( { exposure = 1.0, contrast = 1.05, saturation = 1.15, hue = 0.0 } = {} ) {
 
 		super( {
@@ -70,6 +81,7 @@ export class ColorGradeEffect extends PostEffect {
 
 	}
 
+	/** @type {(renderer: import('three').WebGLRenderer, readBuffer: import('three').WebGLRenderTarget) => void} */
 	update() {
 
 		this.uniforms.uExposure.value = this.exposure;

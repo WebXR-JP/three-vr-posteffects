@@ -72,12 +72,27 @@ void main() {
 `;
 
 /**
+ * @typedef {Object} LensFlareOptions
+ * @property {number} [intensity]
+ * @property {number} [threshold]
+ * @property {number} [spacing]
+ * @property {number} [attenuation]
+ * @property {number} [ghosts]
+ * @property {import('three').ColorRepresentation} [tint]
+ * @property {number} [downSampleRatio]
+ * @property {?import('./BloomEffect.js').BloomEffect} [source]
+ */
+
+/**
  * Screen-space ghost flare. The bright parts of the current HDR image are
  * downsampled, thresholded and then sampled several times along the vector
  * through the eye centre, matching the look of three's TSL LensflareNode.
  */
 export class LensFlareEffect extends PostEffect {
 
+	/**
+	 * @param {LensFlareOptions} [options]
+	 */
 	constructor( {
 		intensity = 1.0,
 		threshold = 0.6,
@@ -121,6 +136,7 @@ export class LensFlareEffect extends PostEffect {
 		 */
 		this.source = source;
 
+		/** @private @type {WebGLRenderTarget} */
 		this._sourceRT = new WebGLRenderTarget( 1, 1, {
 			type: HalfFloatType,
 			depthBuffer: false,
@@ -128,6 +144,7 @@ export class LensFlareEffect extends PostEffect {
 		} );
 		this._sourceRT.texture.name = 'LensFlare.source';
 
+		/** @private @type {ShaderMaterial} */
 		this._sourceMaterial = new ShaderMaterial( {
 			name: 'LensFlare.source',
 			uniforms: {
@@ -148,6 +165,10 @@ export class LensFlareEffect extends PostEffect {
 
 	}
 
+	/**
+	 * @param {number} width
+	 * @param {number} height
+	 */
 	setSize( width, height ) {
 
 		super.setSize( width, height );
@@ -160,6 +181,11 @@ export class LensFlareEffect extends PostEffect {
 
 	}
 
+	/**
+	 * @param {import('three').WebGLRenderer} renderer
+	 * @param {import('three').WebGLRenderTarget} writeBuffer
+	 * @param {import('three').WebGLRenderTarget} readBuffer
+	 */
 	render( renderer, writeBuffer, readBuffer ) {
 
 		const stereo = this.resolveStereo( renderer, readBuffer.width ) ? 1 : 0;

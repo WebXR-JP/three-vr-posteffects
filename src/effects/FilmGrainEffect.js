@@ -28,11 +28,19 @@ void main() {
 `;
 
 /**
+ * @typedef {Object} FilmGrainOptions
+ * @property {number} [intensity]
+ */
+
+/**
  * Animated film grain. Slightly different hash than three's TSL `rand()` but
  * the same additive-on-base formulation.
  */
 export class FilmGrainEffect extends PostEffect {
 
+	/**
+	 * @param {FilmGrainOptions} [options]
+	 */
 	constructor( { intensity = 0.12 } = {} ) {
 
 		super( {
@@ -51,6 +59,7 @@ export class FilmGrainEffect extends PostEffect {
 
 	}
 
+	/** @type {(renderer: import('three').WebGLRenderer, readBuffer: import('three').WebGLRenderTarget) => void} */
 	update() {
 
 		if ( this.autoTime === true ) this.time = performance.now() * 0.001;

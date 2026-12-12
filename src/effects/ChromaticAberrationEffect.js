@@ -39,10 +39,20 @@ void main() {
 `;
 
 /**
+ * @typedef {Object} ChromaticAberrationOptions
+ * @property {number} [strength]
+ * @property {number} [scale]
+ * @property {Vector2} [center]
+ */
+
+/**
  * Radial RGB split, ported from three's TSL ChromaticAberrationNode.
  */
 export class ChromaticAberrationEffect extends PostEffect {
 
+	/**
+	 * @param {ChromaticAberrationOptions} [options]
+	 */
 	constructor( { strength = 0.3, scale = 1.1, center = new Vector2( 0.5, 0.5 ) } = {} ) {
 
 		super( {
@@ -62,6 +72,7 @@ export class ChromaticAberrationEffect extends PostEffect {
 
 	}
 
+	/** @type {(renderer: import('three').WebGLRenderer, readBuffer: import('three').WebGLRenderTarget) => void} */
 	update() {
 
 		this.uniforms.uStrength.value = this.strength;

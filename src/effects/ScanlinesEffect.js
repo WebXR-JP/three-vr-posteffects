@@ -23,11 +23,21 @@ void main() {
 `;
 
 /**
+ * @typedef {Object} ScanlinesOptions
+ * @property {number} [intensity]
+ * @property {number} [count]
+ * @property {number} [speed]
+ */
+
+/**
  * Animated CRT scanlines, ported from three's TSL `scanlines()`. Line count and
  * scrolling are per eye on a stereo buffer.
  */
 export class ScanlinesEffect extends PostEffect {
 
+	/**
+	 * @param {ScanlinesOptions} [options]
+	 */
 	constructor( { intensity = 0.25, count = 420, speed = 1.0 } = {} ) {
 
 		super( {
@@ -50,6 +60,7 @@ export class ScanlinesEffect extends PostEffect {
 
 	}
 
+	/** @type {(renderer: import('three').WebGLRenderer, readBuffer: import('three').WebGLRenderTarget) => void} */
 	update() {
 
 		if ( this.autoTime === true ) this.time = performance.now() * 0.001;

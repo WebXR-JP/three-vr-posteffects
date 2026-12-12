@@ -1,3 +1,9 @@
+/**
+ * @typedef {import('./PostEffects.js').PostEffectsProps} PostEffectsProps
+ * @typedef {import('./PostEffects.js').PostEffectsHandle} PostEffectsHandle
+ * @typedef {import('./effects.js').EffectDescriptorProps} EffectDescriptorProps
+ */
+
 export { PostEffects } from './PostEffects.js';
 export {
 	Afterimage,

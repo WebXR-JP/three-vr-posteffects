@@ -25,11 +25,20 @@ void main() {
 `;
 
 /**
+ * @typedef {Object} VignetteOptions
+ * @property {number} [intensity]
+ * @property {number} [smoothness]
+ */
+
+/**
  * Per-eye radial vignette. The mask is centred on each eye when the effect
  * runs on an XR side-by-side buffer.
  */
 export class VignetteEffect extends PostEffect {
 
+	/**
+	 * @param {VignetteOptions} [options]
+	 */
 	constructor( { intensity = 0.45, smoothness = 0.6 } = {} ) {
 
 		super( {
@@ -47,6 +56,7 @@ export class VignetteEffect extends PostEffect {
 
 	}
 
+	/** @type {(renderer: import('three').WebGLRenderer, readBuffer: import('three').WebGLRenderTarget) => void} */
 	update() {
 
 		this.uniforms.uIntensity.value = this.intensity;

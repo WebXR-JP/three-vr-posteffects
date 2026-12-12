@@ -10,11 +10,18 @@ import { ToneMappingEffect } from './effects/ToneMappingEffect.js';
 import { VignetteEffect } from './effects/VignetteEffect.js';
 
 /**
+ * @typedef {typeof DEFAULTS} EffectDefaults
+ * @typedef {{ [K in keyof EffectDefaults]?: Partial<EffectDefaults[K]> }} EffectOverrides
+ * @typedef {keyof typeof PRESETS} PresetName
+ */
+
+/**
  * Order matters: it reproduces the reference demo's graph.
  *
  *   afterimage -> chromatic aberration -> bloom -> lens flare
  *   -> color grade -> tone mapping -> FXAA -> vignette -> scanlines -> grain
  */
+/** @type {Array<keyof EffectDefaults>} */
 export const EFFECT_ORDER = [
 	'afterimage',
 	'chromaticAberration',
@@ -32,9 +39,9 @@ export const DEFAULTS = {
 	afterimage: { enabled: false, damp: 0.85 },
 	chromaticAberration: { enabled: true, strength: 0.3, scale: 1.1 },
 	bloom: { enabled: true, strength: 0.9, radius: 0.5, threshold: 0.7, smoothWidth: 0.01, resolutionScale: 1.0 },
-	lensFlare: { enabled: false, intensity: 1.0, threshold: 0.6, spacing: 0.25, attenuation: 25, ghosts: 4, tint: 0xffbfff },
+	lensFlare: { enabled: false, intensity: 1.0, threshold: 0.6, spacing: 0.25, attenuation: 25, ghosts: 4, tint: /** @type {import('three').ColorRepresentation} */ ( 0xffbfff ) },
 	colorGrade: { enabled: true, exposure: 1.0, contrast: 1.05, saturation: 1.15, hue: 0.0 },
-	toneMapping: { enabled: true, mode: 'ACES', exposure: 1.0 },
+	toneMapping: { enabled: true, mode: /** @type {import('./effects/ToneMappingEffect.js').ToneMappingMode} */ ( 'ACES' ), exposure: 1.0 },
 	fxaa: { enabled: false },
 	vignette: { enabled: true, intensity: 0.45, smoothness: 0.6 },
 	scanlines: { enabled: false, intensity: 0.25, count: 420, speed: 1.0 },
@@ -44,6 +51,8 @@ export const DEFAULTS = {
 /**
  * Presets from the reference demo. Each preset starts from DEFAULTS and only
  * lists the values it changes.
+ *
+ * @type {{ 'Neon Dream': EffectOverrides, Clean: EffectOverrides, 'Retro CRT': EffectOverrides, 'Dream Trail': EffectOverrides, Overdrive: EffectOverrides }}
  */
 export const PRESETS = {
 	'Neon Dream': {},
@@ -115,8 +124,8 @@ function createEffect( key, config ) {
 /**
  * Creates a complete, ordered effect chain.
  *
- * @param {Object} [overrides] - Partial config keyed by effect (`bloom`, …).
- * @returns {Array} Effects ready for `renderer.setEffects()`.
+ * @param {EffectOverrides} [overrides] - Partial config keyed by effect (`bloom`, …).
+ * @returns {Array<import('./core/PostEffect.js').AnyEffect>} Effects ready for `renderer.setEffects()`.
  */
 export function createEffects( overrides = {} ) {
 
@@ -171,8 +180,8 @@ function applyConfig( effect, config ) {
  * Applies partial per-effect values without resetting the rest of the chain.
  * Used by the React component for its `config` prop.
  *
- * @param {Array} effects
- * @param {Object} overrides - Partial config keyed by effect (`bloom`, …).
+ * @param {Array<import('./core/PostEffect.js').AnyEffect>} effects
+ * @param {EffectOverrides} overrides - Partial config keyed by effect (`bloom`, …).
  */
 export function applyOverrides( effects, overrides ) {
 
@@ -190,8 +199,8 @@ export function applyOverrides( effects, overrides ) {
  * Resets an existing chain to a named preset. Unlike `createEffects()`, this
  * keeps the same objects so the renderer does not need to rebuild its shaders.
  *
- * @param {Array} effects - Chain returned by `createEffects()`.
- * @param {string} name - One of `Object.keys( PRESETS )`.
+ * @param {Array<import('./core/PostEffect.js').AnyEffect>} effects - Chain returned by `createEffects()`.
+ * @param {PresetName} name - One of `Object.keys( PRESETS )`.
  */
 export function applyPreset( effects, name ) {
 

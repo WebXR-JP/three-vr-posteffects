@@ -5,6 +5,31 @@ import { NoToneMapping, Vector2 } from 'three';
 import { applyOverrides, applyPreset, createEffects, DEFAULTS, VRPostEffects } from '../index.js';
 import { collectEffectEntries } from './effects.js';
 
+/**
+ * Props of `<PostEffects>`.
+ *
+ * @typedef {Object} PostEffectsProps
+ * @property {import('../presets.js').PresetName} [preset] - One of PRESETS. When omitted, the internal chain is initialised with every effect `enabled: false` and only `config` enables effects. Ignored (with a dev warning) when `children` are given.
+ * @property {import('../presets.js').EffectOverrides} [config] - Partial per-effect overrides (`{ bloom: { enabled: true, strength: 1.2 } }`). Memoize this object if you also edit effects imperatively. Ignored (with a dev warning) when `children` are given.
+ * @property {Array<import('../core/PostEffect.js').AnyEffect>} [effects] - Custom chain from `createEffects()` or effect instances. When omitted a default chain is created once. Ignored when `children` are given (children take precedence, with a dev warning).
+ * @property {import('react').ReactNode} [children] - Effect descriptor components (`<Bloom/>`, `<Vignette/>`, …) composing the chain instead of `preset` / `config` / `effects`.
+ * @property {boolean} [enabled=true] - Global bypass; restores individual enabled flags.
+ * @property {boolean} [manageToneMapping=true] - Keep `renderer.toneMapping = NoToneMapping` while a ToneMappingEffect is active.
+ * @property {(effects: Array<import('../core/PostEffect.js').AnyEffect>, manager: import('../index.js').VRPostEffects) => void} [onReady]
+ */
+
+/**
+ * Imperative handle exposed via `ref` on `<PostEffects>`.
+ *
+ * @typedef {Object} PostEffectsHandle
+ * @property {Array<import('../core/PostEffect.js').AnyEffect>} effects - The currently installed chain.
+ * @property {?import('../index.js').VRPostEffects} manager - The installed manager, or `null` before installation / after disposal.
+ * @property {(name: import('../presets.js').PresetName) => void} setPreset
+ * @property {(value: boolean) => void} setBypassed
+ * @property {() => void} refresh
+ * @property {() => void} dispose
+ */
+
 function isPresetSpecified( preset ) {
 
 	return preset !== undefined && preset !== null && preset !== '';
@@ -240,24 +265,9 @@ function resolveLensFlareSource( entry, index, entries, instanceMap, warnedSourc
  * </PostEffects>
  * ```
  *
- * @param {Object} props
- * @param {string} [props.preset] - One of PRESETS. When omitted, the internal chain is
- *   initialised with every effect `enabled: false` and only `config` enables effects.
- *   Ignored (with a dev warning) when `children` are given.
- * @param {Object} [props.config] - Partial per-effect overrides (`{ bloom: { enabled: true, strength: 1.2 } }`).
- *   Memoize this object if you also edit effects imperatively.
- *   Ignored (with a dev warning) when `children` are given.
- * @param {Array} [props.effects] - Custom chain from `createEffects()` or effect instances.
- *   When omitted a default chain is created once. Ignored when `children` are given
- *   (children take precedence, with a dev warning).
- * @param {*} [props.children] - Effect descriptor components (`<Bloom/>`, `<Vignette/>`, …)
- *   composing the chain instead of `preset` / `config` / `effects`.
- * @param {boolean} [props.enabled=true] - Global bypass; restores individual enabled flags.
- * @param {boolean} [props.manageToneMapping=true] - Keep `renderer.toneMapping = NoToneMapping`
- *   while a ToneMappingEffect is active.
- * @param {(effects: Array, manager: VRPostEffects) => void} [props.onReady]
+ * Props are typed by {@link PostEffectsProps}; the `ref` handle by {@link PostEffectsHandle}.
  */
-export const PostEffects = forwardRef( function PostEffects( props, ref ) {
+export const PostEffects = /** @type {import('react').ForwardRefExoticComponent<PostEffectsProps & import('react').RefAttributes<PostEffectsHandle>>} */ ( forwardRef( function PostEffects( props, ref ) {
 
 	const {
 		preset,
@@ -686,4 +696,4 @@ export const PostEffects = forwardRef( function PostEffects( props, ref ) {
 
 	return null;
 
-} );
+} ) );

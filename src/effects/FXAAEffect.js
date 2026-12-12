@@ -20,11 +20,19 @@ const mesh = new Mesh( geometry, null );
 mesh.frustumCulled = false;
 
 /**
+ * FXAA has no tunable options; this alias exists so every effect exposes an
+ * options type consistently. The constructor accepts (and ignores) it.
+ *
+ * @typedef {{}} FXAAOptions
+ */
+
+/**
  * FXAA implemented with three's FXAAShader. It is intended to run after the
  * display transform (ToneMappingEffect) and before the final output encode.
  */
 export class FXAAEffect {
 
+	/** @type {(options?: FXAAOptions) => FXAAEffect} */
 	constructor() {
 
 		this.name = 'FXAA';
@@ -47,8 +55,14 @@ export class FXAAEffect {
 
 	}
 
+	/** @type {(width: number, height: number) => void} */
 	setSize( /* width, height */ ) {}
 
+	/**
+	 * @param {import('three').WebGLRenderer} renderer
+	 * @param {import('three').WebGLRenderTarget} writeBuffer
+	 * @param {import('three').WebGLRenderTarget} readBuffer
+	 */
 	render( renderer, writeBuffer, readBuffer ) {
 
 		const uniforms = this.material.uniforms;

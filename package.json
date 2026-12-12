@@ -5,18 +5,29 @@
   "type": "module",
   "main": "./src/index.js",
   "module": "./src/index.js",
+  "types": "./types/index.d.ts",
   "exports": {
-    ".": "./src/index.js",
-    "./react": "./src/react/index.js"
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./react": {
+      "types": "./types/react/index.d.ts",
+      "default": "./src/react/index.js"
+    }
   },
   "files": [
-    "src"
+    "src",
+    "types"
   ],
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "npm run build && node test/run.mjs"
+    "build:types": "tsc -p tsconfig.types.json",
+    "test:types": "npm run build:types && tsc -p tsconfig.types.test.json",
+    "prepack": "npm run build:types",
+    "test": "npm run test:types && npm run build && node test/run.mjs"
   },
   "peerDependencies": {
     "three": ">=0.182.0",
@@ -25,12 +36,15 @@
   },
   "devDependencies": {
     "@react-three/fiber": "^9.8.2",
+    "@types/react": "^19.3.3",
+    "@types/three": "0.187.0",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^5.2.0",
     "playwright-core": "^1.65.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "0.187.0",
+    "typescript": "^5.9.3",
     "vite": "^6.4.1"
   },
   "license": "MIT",
