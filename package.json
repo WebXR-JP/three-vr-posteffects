@@ -1,6 +1,6 @@
 {
   "name": "@webxr-jp/three-vr-posteffects",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "VR-ready post-processing effects for THREE.WebGLRenderer.setEffects() (vanilla + React Three Fiber)",
   "type": "module",
   "main": "./src/index.js",
